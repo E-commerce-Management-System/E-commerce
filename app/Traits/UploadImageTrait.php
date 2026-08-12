@@ -5,17 +5,18 @@ namespace App\Traits;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Intervention\Image\Laravel\Facades\Image;
+use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\ImageManager;
 
 trait UploadImageTrait
 {
+    protected function imageManager(): ImageManager
+    {
+        return ImageManager::usingDriver(Driver::class);
+    }
+
     /**
      * Upload រូបភាព ១ សន្លឹក ព្រមទាំង Resize
-     *
-     * @param  UploadedFile  $file
-     * @param  string  $folder  ឧ. 'products', 'categories', 'avatars'
-     * @param  int|null  $width
-     * @param  int|null  $height
      */
     public function uploadImage(UploadedFile $file, string $folder, ?int $width = 800, ?int $height = null): string
     {
@@ -23,7 +24,7 @@ trait UploadImageTrait
         $path = "{$folder}/{$filename}";
 
         if ($width) {
-            $image = Image::read($file);
+            $image = $this->imageManager()->decode($file->getRealPath());
             $image->scaleDown(width: $width, height: $height);
             Storage::disk('public')->put($path, (string) $image->encode());
         } else {

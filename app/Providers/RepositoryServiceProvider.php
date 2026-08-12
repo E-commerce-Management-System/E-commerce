@@ -2,16 +2,14 @@
 
 namespace App\Providers;
 
+use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Repositories\UserRepository;
 use Illuminate\Support\ServiceProvider;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Bindings នឹងបន្ថែមនៅ Phase B3 (Category) ជា example ដំបូង
-        // $this->app->bind(
-        //     \App\Repositories\Contracts\CategoryRepositoryInterface::class,
-        //     \App\Repositories\CategoryRepository::class
-        // );
+        $this->app->bind(UserRepositoryInterface::class, UserRepository::class);
     }
 }
