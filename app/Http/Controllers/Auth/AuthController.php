@@ -30,7 +30,10 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request)
     {
-        $result = $this->authService->login($request->validated());
+        $result = $this->authService->login(
+            $request->validated(),
+            $request->input('device_name')
+        );
 
         return $this->successResponse([
             'user'  => new UserResource($result['user']),

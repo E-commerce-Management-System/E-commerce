@@ -9,7 +9,6 @@ use App\Traits\UploadImageTrait;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AuthService
@@ -31,12 +30,16 @@ class AuthService
 
         $user->assignRole('customer');
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        $user->sendEmailVerificationNotification();
+
+        $abilities = $user->hasRole('admin') ? ['admin:*'] : ['customer:*'];
+
+        $token = $user->createToken('auth_token', $abilities)->plainTextToken;
 
         return ['user' => $user, 'token' => $token];
     }
 
-    public function login(array $credentials): array
+    public function login(array $credentials, ?string $deviceName = null): array
     {
         $user = $this->userRepository->findByEmail($credentials['email']);
 
@@ -52,7 +55,9 @@ class AuthService
             ]);
         }
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        $abilities = $user->hasRole('admin') ? ['admin:*'] : ['customer:*'];
+
+        $token = $user->createToken($deviceName ?? 'auth_token', $abilities)->plainTextToken;
 
         return ['user' => $user, 'token' => $token];
     }
@@ -60,6 +65,29 @@ class AuthService
     public function logout($user): void
     {
         $user->currentAccessToken()->delete();
+    }
+
+    public function logoutAllDevices($user): void
+    {
+        $user->tokens()->delete();
+    }
+
+    public function listTokens($user)
+    {
+        return $user->tokens()->get();
+    }
+
+    public function revokeToken($user, int $tokenId): bool
+    {
+        $token = $user->tokens()->where('id', $tokenId)->first();
+
+        if (! $token) {
+            return false;
+        }
+
+        $token->delete();
+
+        return true;
     }
 
     public function me($user)
