@@ -4,9 +4,12 @@ namespace App\Repositories;
 
 use App\Models\Category;
 use App\Repositories\Contracts\CategoryRepositoryInterface;
+use App\Traits\CacheableTrait;
 
 class CategoryRepository extends BaseRepository implements CategoryRepositoryInterface
 {
+    use CacheableTrait;
+
     public function __construct(Category $model)
     {
         parent::__construct($model);
@@ -14,7 +17,22 @@ class CategoryRepository extends BaseRepository implements CategoryRepositoryInt
 
     public function findBySlug(string $slug)
     {
-        return $this->model->where('slug', $slug)->first();
+        $key = "category:slug:{$slug}";
+
+        return $this->cacheRemember($key, 600, function () use ($slug) {
+            return $this->model->where('slug', $slug)->first();
+        });
+    }
+
+    /**
+     * Frequently used for public menus/filters — cached longer since categories
+     * change far less often than products.
+     */
+    public function activeList()
+    {
+        return $this->cacheRemember('categories:active_list', 1800, function () {
+            return $this->model->active()->orderBy('name')->get();
+        });
     }
 
     public function search(array $filters = [], int $perPage = 15)
@@ -49,9 +67,6 @@ class CategoryRepository extends BaseRepository implements CategoryRepositoryInt
         return $this->model->onlyTrashed()->whereIn('id', $ids)->restore();
     }
 
-    /**
-     * Returns image paths of force-deleted records so the Service can clean up Storage
-     */
     public function bulkForceDelete(array $ids): array
     {
         $records = $this->model->onlyTrashed()->whereIn('id', $ids)->get(['id', 'image']);

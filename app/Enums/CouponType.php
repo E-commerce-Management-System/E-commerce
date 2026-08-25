@@ -4,8 +4,22 @@ namespace App\Enums;
 
 enum CouponType: string
 {
-    case Fixed      = 'fixed';
+    case Fixed = 'fixed';
     case Percentage = 'percentage';
+
+    public function calculate(float $subtotal, float $value, ?float $maxDiscount = null): float
+    {
+        $discount = match ($this) {
+            self::Fixed      => $value,
+            self::Percentage => $subtotal * ($value / 100),
+        };
+
+        if ($maxDiscount !== null) {
+            $discount = min($discount, $maxDiscount);
+        }
+
+        return round(min($discount, $subtotal), 2);
+    }
 
     public function label(): string
     {
@@ -13,21 +27,5 @@ enum CouponType: string
             self::Fixed      => 'Fixed Amount',
             self::Percentage => 'Percentage',
         };
-    }
-
-    /**
-     * គណនាតម្លៃបញ្ចុះតម្លៃ
-     */
-    public function calculate(float $amount, float $value): float
-    {
-        return match ($this) {
-            self::Fixed      => min($value, $amount),
-            self::Percentage => round($amount * ($value / 100), 2),
-        };
-    }
-
-    public static function values(): array
-    {
-        return array_column(self::cases(), 'value');
     }
 }

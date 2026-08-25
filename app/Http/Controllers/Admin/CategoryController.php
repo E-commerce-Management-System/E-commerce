@@ -10,13 +10,15 @@ use App\Http\Resources\CategoryResource;
 use App\Services\CategoryService;
 use App\Traits\ApiResponseTrait;
 use Illuminate\Http\Request;
+use App\Services\ActivityLogService;
 
 class CategoryController extends Controller
 {
     use ApiResponseTrait;
 
     public function __construct(
-        protected CategoryService $categoryService
+        protected CategoryService $categoryService,
+        protected ActivityLogService $activityLogService
     ) {}
 
     public function index(Request $request)
@@ -33,10 +35,9 @@ class CategoryController extends Controller
 
     public function store(StoreCategoryRequest $request)
     {
-        $category = $this->categoryService->create(
-            $request->safe()->except('image'),
-            $request->file('image')
-        );
+        $category = $this->categoryService->create($request->validated());
+
+        $this->activityLogService->log('created', "Created category \"{$category->name}\"", $category);
 
         return $this->successResponse(new CategoryResource($category), 'Category created', 201);
     }
@@ -54,18 +55,19 @@ class CategoryController extends Controller
 
     public function update(UpdateCategoryRequest $request, int $id)
     {
-        $category = $this->categoryService->update(
-            $id,
-            $request->safe()->except('image'),
-            $request->file('image')
-        );
+        $category = $this->categoryService->update($id, $request->validated());
+
+        $this->activityLogService->log('updated', "Updated category \"{$category->name}\"", $category, $request->validated());
 
         return $this->successResponse(new CategoryResource($category), 'Category updated');
     }
 
     public function destroy(int $id)
     {
+        $category = $this->categoryService->find($id);
         $this->categoryService->delete($id);
+
+        $this->activityLogService->log('deleted', "Deleted category \"{$category->name}\"", $category);
 
         return $this->successResponse(null, 'Category deleted');
     }

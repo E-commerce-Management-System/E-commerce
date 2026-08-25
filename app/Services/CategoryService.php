@@ -6,10 +6,14 @@ use App\Repositories\Contracts\CategoryRepositoryInterface;
 use App\Traits\UploadImageTrait;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
+use App\Traits\CacheableTrait;
+use App\Traits\SanitizesInputTrait;
 
 class CategoryService extends BaseService
 {
     use UploadImageTrait;
+    use CacheableTrait;
+    use SanitizesInputTrait;
 
     protected CategoryRepositoryInterface $categoryRepository;
 
@@ -30,29 +34,52 @@ class CategoryService extends BaseService
         return $this->categoryRepository->findBySlug($slug);
     }
 
+    
+    public function activeList()
+    {
+        return $this->categoryRepository->activeList();
+    }
+
     public function create(array $data, ?UploadedFile $image = null)
     {
+        $data = $this->sanitizeArray($data, ['name', 'description']);
+
         $data['slug'] = $this->generateUniqueSlug($data['name']);
 
         if ($image) {
             $data['image'] = $this->uploadImage($image, 'categories', 600);
         }
 
-        return $this->categoryRepository->create($data);
+        $category = $this->categoryRepository->create($data);
+
+        $this->cacheForget('categories:active_list');
+
+        return $category;
     }
 
     public function update(int $id, array $data, ?UploadedFile $image = null)
     {
+        $data = $this->sanitizeArray($data, ['name', 'description']);
+
+        $existing = $this->categoryRepository->find($id);
+
         if (isset($data['name'])) {
             $data['slug'] = $this->generateUniqueSlug($data['name'], $id);
         }
 
         if ($image) {
-            $category = $this->categoryRepository->find($id);
-            $data['image'] = $this->replaceImage($category->image, $image, 'categories', 600);
+            $data['image'] = $this->replaceImage($existing->image, $image, 'categories', 600);
         }
 
-        return $this->categoryRepository->update($id, $data);
+        $category = $this->categoryRepository->update($id, $data);
+
+        $this->cacheForget([
+            "category:slug:{$existing->slug}",
+            isset($data['slug']) ? "category:slug:{$data['slug']}" : null,
+            'categories:active_list',
+        ]);
+
+        return $category;
     }
 
     public function uploadCategoryImage(int $id, UploadedFile $image)
@@ -83,7 +110,14 @@ class CategoryService extends BaseService
 
     public function delete(int $id)
     {
-        return $this->categoryRepository->delete($id);
+        $category = $this->categoryRepository->find($id);
+        $result = $this->categoryRepository->delete($id);
+
+        if ($category) {
+            $this->cacheForget(["category:slug:{$category->slug}", 'categories:active_list']);
+        }
+
+        return $result;
     }
 
     public function trashed()

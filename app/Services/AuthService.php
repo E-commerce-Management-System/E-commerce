@@ -10,6 +10,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
+use App\Mail\WelcomeMail;
+use Illuminate\Support\Facades\Mail;
 
 class AuthService
 {
@@ -29,6 +31,7 @@ class AuthService
         ]);
 
         $user->assignRole('customer');
+        Mail::to($user->email)->queue(new WelcomeMail($user));
 
         $user->sendEmailVerificationNotification();
 
@@ -36,7 +39,7 @@ class AuthService
 
         $token = $user->createToken('auth_token', $abilities)->plainTextToken;
 
-        return ['user' => $user, 'token' => $token];
+        return ['user' => $user->load('roles'), 'token' => $token];
     }
 
     public function login(array $credentials, ?string $deviceName = null): array
@@ -59,7 +62,7 @@ class AuthService
 
         $token = $user->createToken($deviceName ?? 'auth_token', $abilities)->plainTextToken;
 
-        return ['user' => $user, 'token' => $token];
+        return ['user' => $user->load('roles'), 'token' => $token];
     }
 
     public function logout($user): void

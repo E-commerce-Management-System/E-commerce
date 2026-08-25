@@ -10,6 +10,7 @@ use App\Services\AuthService;
 use App\Traits\ApiResponseTrait;
 use Illuminate\Http\Request;
 
+
 class AuthController extends Controller
 {
     use ApiResponseTrait;
@@ -19,13 +20,16 @@ class AuthController extends Controller
     ) {}
 
     public function register(RegisterRequest $request)
+
     {
         $result = $this->authService->register($request->validated());
-
+        
+        
         return $this->successResponse([
             'user'  => new UserResource($result['user']),
             'token' => $result['token'],
         ], 'Registered successfully', 201);
+        
     }
 
     public function login(LoginRequest $request)

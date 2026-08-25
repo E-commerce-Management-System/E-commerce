@@ -42,4 +42,10 @@ class PublicCategoryController extends Controller
 
         return $this->successResponse(new CategoryResource($category), 'Category detail');
     }
+    public function menu()
+    {
+        $categories = $this->categoryService->activeList();
+
+        return $this->successResponse(CategoryResource::collection($categories), 'Category menu');
+    }
 }
