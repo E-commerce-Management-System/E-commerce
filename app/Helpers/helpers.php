@@ -44,4 +44,14 @@ if (! function_exists('format_currency')) {
             default => number_format($amount, 2),
         };
     }
+if (! function_exists('resolve_image_url')) {
+    function resolve_image_url(?string $path): ?string
+    {
+        if (! $path) {
+            return null;
+        }
+
+        return str_starts_with($path, 'http') ? $path : asset('storage/'.$path);
+    }
+}
 }

@@ -21,7 +21,7 @@ class ProductResource extends JsonResource
             'discount_percent'  => $this->discount_percent,
             'stock'             => $this->stock,
             'in_stock'          => $this->stock > 0,
-            'thumbnail'         => $this->imageUrl($this->thumbnail),
+            'thumbnail' => resolve_image_url($this->thumbnail),
             'images'            => ProductImageResource::collection($this->whenLoaded('images')),
             'featured'          => (bool) $this->featured,
             'status'            => (bool) $this->status,

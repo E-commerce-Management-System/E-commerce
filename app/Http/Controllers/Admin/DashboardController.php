@@ -59,4 +59,16 @@ class DashboardController extends Controller
     {
         return $this->successResponse($this->dashboardService->inventoryReport(), 'Inventory report');
     }
+    public function salesByProvince(Request $request)
+    {
+        $data = $this->dashboardService->salesByProvince(
+            $request->input('from'),
+            $request->input('to')
+        );
+
+        return $this->successResponse(
+            $data,
+            'Sales by province'
+        );
+    }
 }

@@ -100,24 +100,42 @@ class DashboardService
     {
         $bestSellers = DB::table('order_items')
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
-            ->where('orders.status', '!=', \App\Enums\OrderStatus::Cancelled->value)
-            ->selectRaw('order_items.product_id, order_items.product_name, SUM(order_items.quantity) as total_sold, SUM(order_items.line_total) as total_revenue')
-            ->groupBy('order_items.product_id', 'order_items.product_name')
+            ->leftJoin('products', 'products.id', '=', 'order_items.product_id')
+            ->where(
+                'orders.status',
+                '!=',
+                \App\Enums\OrderStatus::Cancelled->value
+            )
+            ->select([
+                'order_items.product_id',
+                'order_items.product_name',
+                'products.thumbnail',
+            ])
+            ->selectRaw('SUM(order_items.quantity) as total_sold')
+            ->selectRaw('SUM(order_items.line_total) as total_revenue')
+            ->groupBy(
+                'order_items.product_id',
+                'order_items.product_name',
+                'products.thumbnail'
+            )
             ->orderByDesc('total_sold')
+            ->orderByDesc('total_revenue')
             ->limit($limit)
-            ->get();
-
-        $lowPerformers = DB::table('products')
-            ->leftJoin('order_items', 'order_items.product_id', '=', 'products.id')
-            ->selectRaw('products.id, products.name, COALESCE(SUM(order_items.quantity), 0) as total_sold')
-            ->groupBy('products.id', 'products.name')
-            ->orderBy('total_sold')
-            ->limit($limit)
-            ->get();
+            ->get()
+            ->map(function ($row) {
+                return [
+                    'product_id'    => (int) $row->product_id,
+                    'product_name'  => $row->product_name,
+                    'thumbnail'     => resolve_image_url($row->thumbnail),
+                    'total_sold'    => (int) $row->total_sold,
+                    'total_revenue' => (float) $row->total_revenue,
+                ];
+            })
+            ->values()
+            ->toArray();
 
         return [
-            'best_sellers'   => $bestSellers,
-            'low_performers' => $lowPerformers,
+            'best_sellers' => $bestSellers,
         ];
     }
 
@@ -169,5 +187,46 @@ class DashboardService
             'low_stock'         => Product::whereBetween('stock', [1, 5])->get(['id', 'name', 'stock']),
             'out_of_stock_list' => Product::where('stock', 0)->get(['id', 'name']),
         ];
+    }
+    public function salesByProvince(?string $from = null, ?string $to = null): array
+    {
+        $query = DB::table('orders')
+            ->join(
+                'shipping_addresses',
+                'shipping_addresses.order_id',
+                '=',
+                'orders.id'
+            )
+            ->where(
+                'orders.status',
+                '!=',
+                \App\Enums\OrderStatus::Cancelled->value
+            )
+            ->whereNotNull('shipping_addresses.province')
+            ->where('shipping_addresses.province', '!=', '');
+
+        if ($from) {
+            $query->whereDate('orders.created_at', '>=', $from);
+        }
+
+        if ($to) {
+            $query->whereDate('orders.created_at', '<=', $to);
+        }
+
+        return $query
+            ->selectRaw('
+                shipping_addresses.province as province,
+                COUNT(DISTINCT orders.id) as orders_count,
+                SUM(orders.total) as total_sales
+            ')
+            ->groupBy('shipping_addresses.province')
+            ->orderByDesc('total_sales')
+            ->get()
+            ->map(fn ($row) => [
+                'province'     => $row->province,
+                'orders_count' => (int) $row->orders_count,
+                'total_sales'  => (float) $row->total_sales,
+            ])
+            ->toArray();
     }
 }

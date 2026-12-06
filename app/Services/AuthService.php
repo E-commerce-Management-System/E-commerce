@@ -102,7 +102,7 @@ class AuthService
     {
         $this->userRepository->update($user->id, $data);
 
-        return $user->fresh();
+        return $user->fresh()->load('roles');
     }
 
     public function updateAvatar($user, UploadedFile $file)
@@ -111,7 +111,7 @@ class AuthService
 
         $this->userRepository->update($user->id, ['avatar' => $path]);
 
-        return $user->fresh();
+        return $user->fresh()->load('roles');
     }
 
     public function forgotPassword(string $email): void

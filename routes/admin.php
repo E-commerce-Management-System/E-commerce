@@ -42,6 +42,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
         Route::get('/overview', [DashboardController::class, 'overview']);
         Route::get('/revenue-chart', [DashboardController::class, 'revenueChart']);
         Route::get('/sales-report', [DashboardController::class, 'salesReport']);
+        Route::get('/sales-by-province', [DashboardController::class, 'salesByProvince']);
         Route::get('/product-report', [DashboardController::class, 'productReport']);
         Route::get('/customer-report', [DashboardController::class, 'customerReport']);
         Route::get('/inventory-report', [DashboardController::class, 'inventoryReport']);
@@ -104,6 +105,11 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
         Route::get('/{id}', [CouponController::class, 'show']);
         Route::put('/{id}', [CouponController::class, 'update']);
         Route::delete('/{id}', [CouponController::class, 'destroy']);
+    });
+    // routes/admin.php — បន្ថែម Block នេះ
+    Route::prefix('reviews')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\ReviewController::class, 'index']);
+        Route::delete('/{id}', [\App\Http\Controllers\Admin\ReviewController::class, 'destroy']);
     });
     Route::post('/promotions/broadcast', [PromotionController::class, 'broadcast']);
     Route::get('/activity-logs', [ActivityLogController::class, 'index']);

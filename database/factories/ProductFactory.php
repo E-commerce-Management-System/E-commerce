@@ -24,7 +24,7 @@ class ProductFactory extends Factory
             'price'       => $price,
             'sale_price'  => fake()->boolean(30) ? round($price * 0.8, 2) : null,
             'stock'       => fake()->numberBetween(0, 200),
-            'thumbnail'   => null,
+            'thumbnail'   => 'https://picsum.photos/seed/'.Str::slug($name).'/600/600',
             'featured'    => fake()->boolean(20),
             'status'      => true,
         ];
